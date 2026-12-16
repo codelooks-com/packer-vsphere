@@ -11,6 +11,10 @@ expensive to find.
   `vsanDatastore` under stable names (`iso/windows/.../windows-server-2025.iso`,
   etc.) so monthly media refreshes overwrite the same path without a config
   change. Configs live in `ci/config/windows-*.pkrvars.hcl`.
+- **On-demand line.** `windows-server-2019` is `enabled: false` in the matrix, so
+  the weekly run skips it. Build it with
+  `gh workflow run build-templates.yml -f os=windows-server-2019`. It exists for
+  applications that stop at Server 2019, such as SharePoint Server 2016.
 - **GVLK product keys.** Public KMS-client keys are committed in the configs
   (`vm_inst_os_key_*`). Activation happens against a KMS host at clone time, not
   during the build.

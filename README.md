@@ -20,6 +20,8 @@ folder with a one-generation `-prev` rollback:
 | **Linux**   | Ubuntu 24.04 / 22.04 · Debian 12 / 13 · Rocky 9 · AlmaLinux 9                 |
 | **Windows** | Server 2025 & 2022 (Datacenter, Desktop Experience) · Windows 11 (Enterprise) |
 
+Windows Server 2019 is a tenth line, built on demand only.
+
 The vendored engine supports many more OSes; `ci/matrix.json` is the single
 source of truth for the lines we actually build.
 

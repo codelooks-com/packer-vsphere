@@ -34,6 +34,7 @@ on:
           - almalinux-9
           - windows-server-2025
           - windows-server-2022
+          - windows-server-2019
           - windows-desktop-11
 
 permissions:
