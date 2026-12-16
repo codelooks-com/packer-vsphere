@@ -142,6 +142,20 @@
     "timeout_minutes": 240
   },
   {
+    "key": "windows-server-2019",
+    "enabled": false,
+    "os": "Windows",
+    "dist": "Windows Server",
+    "version": "2019",
+    "edition": "Datacenter",
+    "only": "vsphere-iso.windows-server-datacenter-dexp",
+    "build_dir": "builds/windows/server/2019",
+    "config": "windows-server-2019.pkrvars.hcl",
+    "base_name": "windows-server-2019-datacenter-dexp-main",
+    "iso_datastore_path": "iso/windows/windows-server/2019/amd64",
+    "timeout_minutes": 240
+  },
+  {
     "key": "windows-desktop-11",
     "enabled": true,
     "os": "Windows",
