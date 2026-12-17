@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # Base on the same ARC runner image the cluster already runs.
 # Renovate manages this digest.
-FROM ghcr.io/home-operations/actions-runner:2.339.0@sha256:3e45750261eb93878836409c04d1cd7a36a1c4fa7e77de994d33cb8e70f9a1f2
+FROM ghcr.io/home-operations/actions-runner:2.339.1@sha256:134b7ee276b3f4aa1dc2b5284355605110fea03d3517a21d9b14838b1e52a1dc
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
