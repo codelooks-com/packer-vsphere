@@ -191,6 +191,14 @@ doesn't re-discover them.
    clone. Windows 10 still requires Modern Standby for auto-encryption and Server
    editions have no device encryption, so only the Windows 11 line needed it.
 
+8. **Windows 11 goes to sleep in the middle of `win_updates`.** Client editions sleep when idle,
+   and neither WinRM nor a running update counts as activity. Once the monthly
+   updates took longer than about 17 minutes after the pre-patch reboot, the VM went into standby
+   and the build failed with a WinRM *ConnectTimeoutError* (2026-11-28 and 2026-12-19). vCenter
+   still shows the VM as powered on; the giveaway is the ESXi event *"Your guest has entered a
+   standby sleep state"*. The Windows 11 autounattend now sets
+   the sleep timeout to never at first logon.
+
 ## Diagnosing a Windows build
 
 The console screenshot is the fastest signal — it reveals a stuck Setup screen

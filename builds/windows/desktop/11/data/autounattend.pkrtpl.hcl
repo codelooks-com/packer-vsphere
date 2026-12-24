@@ -232,6 +232,12 @@
                <Order>4</Order>
                <Description>Initial Configuration</Description>
             </SynchronousCommand>
+            <!-- WinRM does not count as activity: without this the guest sleeps during win_updates. -->
+            <SynchronousCommand wcm:action="add">
+               <CommandLine>%SystemRoot%\system32\powercfg.exe /change standby-timeout-ac 0</CommandLine>
+               <Order>5</Order>
+               <Description>Disable the sleep idle timeout</Description>
+            </SynchronousCommand>
          </FirstLogonCommands>
       </component>
    </settings>
