@@ -40,3 +40,22 @@ harden_winrm_disable_http_listener: false
 
 # Where template-owned scripts and their logs live on the guest.
 harden_script_dir: 'C:\ProgramData\PackerTemplate'
+
+# --- Automatic sign-in ------------------------------------------------------
+# Remove the automatic sign-in values and the cached answer files that Windows
+# Setup leaves behind, and stop the build if any remain.
+#
+# On by default: nothing after this role signs in automatically. Packer and
+# Ansible use WinRM with the build account, the WinRM HTTPS task runs as SYSTEM,
+# and guest customisation of a clone brings its own answer file.
+harden_remove_autologon: true
+
+# Where Windows Setup caches the answer file: the Panther directories during and
+# after installation. Source:
+# https://learn.microsoft.com/windows-hardware/manufacture/desktop/windows-setup-automation-overview
+harden_answer_file_dirs:
+  - 'C:\Windows\Panther'
+  - 'C:\Windows\Panther\Unattend'
+  - 'C:\$WINDOWS.~BT\Sources\Panther'
+harden_answer_file_patterns:
+  - "*unattend*.xml"

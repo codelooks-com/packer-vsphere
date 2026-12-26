@@ -109,6 +109,23 @@ sha256sum PowerShell-<X>-win-x64.msi
 Renovate does not track this pin (it is a plain Ansible var, not a manifest
 entry), so it is a manual bump.
 
+### Automatic sign-in values
+
+The autounattend signs the build account in to run the first-logon commands. At
+its end the role removes the values that this leaves behind, so the finished
+template does not carry them:
+
+- the automatic sign-in values under the `Winlogon` key and their stored copy,
+  with `AutoAdminLogon` set to `0`;
+- the answer files that Windows Setup caches in its `Panther` directories.
+
+The role then checks again and stops the build if any of them remain. Keep these
+tasks last in the role. To turn them off:
+
+```yaml
+harden_remove_autologon: false
+```
+
 ### Verifying on a clone
 
 ```powershell
