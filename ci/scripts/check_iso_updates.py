@@ -10,12 +10,19 @@ Two discovery modes per line ("discover" object):
   (point versions), pick the highest version tuple, and re-render iso_url
   and sums_url from `url_template`/`sums_template` ({ver} placeholder).
 
-On a bump: rewrites ci/matrix.json (iso_url, sums_url) and the line's
-ci/config var-file (iso_file, iso_content_library_item). Prints one
+On a bump: rewrites ci/matrix.json (iso_url, sums_url, sha256) and the
+line's ci/config var-file (iso_file, iso_content_library_item). Prints one
 "BUMP <key>: <old> -> <new>" line per change; the workflow turns a dirty
 tree into a PR. Exits non-zero only on errors, not on no-changes.
+
+sha256 is the new ISO's hash as listed at the new sums_url;
+upload-isos.sh checks it when it is present. When no hash can be read the
+bump still goes ahead, without a sha256: the previous version's value is
+removed and a "NOTE <key>: ..." line says so. Lines without a bump keep
+whatever they have.
 """
 
+import http.client
 import json
 import pathlib
 import re
@@ -60,6 +67,47 @@ def latest_dir_listing(entry: dict) -> tuple[str, str]:
         disc["url_template"].format(ver=newest),
         disc["sums_template"].format(ver=newest),
     )
+
+
+def sha256_from_sums(body: str, file_name: str) -> str:
+    """Return the SHA-256 listed for *file_name* in a SUMS file, or "".
+
+    Reads the same two formats as upload-isos.sh: "<hash>  <file>" (the file
+    may be *-prefixed) and "SHA256 (<file>) = <hash>".
+    """
+    for line in body.splitlines():
+        fields = line.split()
+        if len(fields) == 4 and fields[:2] == ["SHA256", f"({file_name})"]:
+            value = fields[3]
+        elif len(fields) == 2 and fields[1] in (file_name, f"*{file_name}"):
+            value = fields[0]
+        else:
+            continue
+        if re.fullmatch(r"[0-9a-fA-F]{64}", value):
+            return value.lower()
+    return ""
+
+
+def record_sha256(entry: dict) -> None:
+    """Set the entry's sha256 for its current iso_url, or remove it."""
+    file_name: str = entry["iso_url"].rsplit("/", 1)[1]
+    # Drop the previous version's value first, so that no path below can
+    # leave it next to the new iso_url.
+    entry.pop("sha256", None)
+    try:
+        value = sha256_from_sums(fetch(entry["sums_url"]), file_name)
+        reason = "no SHA-256 listed there"
+    except (OSError, http.client.HTTPException) as err:
+        value = ""
+        reason = f"fetch failed: {err}"
+    if value:
+        entry["sha256"] = value
+        print(f"HASH {entry['key']}: {value} from {entry['sums_url']}")
+    else:
+        print(
+            f"NOTE {entry['key']}: no sha256 recorded for {file_name} "
+            f"from {entry['sums_url']} ({reason})"
+        )
 
 
 def main() -> int:
@@ -110,6 +158,7 @@ def main() -> int:
         cfg.write_text(text, encoding="utf-8")
         entry["iso_url"] = new_url
         entry["sums_url"] = new_sums
+        record_sha256(entry)
         changed = True
     if changed:
         MATRIX.write_text(json.dumps(matrix, indent=2) + "\n", encoding="utf-8")
