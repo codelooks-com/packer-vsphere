@@ -32,7 +32,7 @@ common_iso_content_library         = "sfo-w01-lib01"
 common_iso_content_library_enabled = false
 
 // Boot and Provisioning Settings
-common_data_source       = "http"
+common_data_source       = "disk"
 common_http_ip           = null
 common_http_port_min     = 8000
 common_http_port_max     = 8099
