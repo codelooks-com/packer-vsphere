@@ -5,6 +5,10 @@
 # Driven by ci/matrix.json; the iso_url basename must equal the iso_file in
 # the line's ci/config var-file (consistency check, fail-fast).
 #
+# Every ISO must match the publisher's SUMS file (sums_url). A matrix entry
+# may also record the ISO's hash in an optional "sha256" field; the ISO must
+# then match both. check_iso_updates.py writes the field on a version bump.
+#
 # Usage: upload-isos.sh <key|all>
 # Requires: govc env (GOVC_URL/USERNAME/PASSWORD/INSECURE), jq, curl.
 # ISOs are staged in RUNNER_TEMP (the runner work volume) one at a time —
@@ -39,6 +43,17 @@ while IFS= read -r entry; do
 	cfg="$(jq -r '.config' <<<"$entry")"
 	file="$(basename "$iso_url")"
 
+	# Optional recorded hash. Test for the key, not the value: an empty or
+	# malformed sha256 must stop the run, not count as "none recorded".
+	recorded=""
+	if [ "$(jq -r 'has("sha256")' <<<"$entry")" = "true" ]; then
+		recorded="$(jq -r '.sha256' <<<"$entry")"
+		if ! [[ "$recorded" =~ ^[0-9a-fA-F]{64}$ ]]; then
+			echo "ERROR: ${key}: sha256 in ci/matrix.json is not a 64-digit hex value" >&2
+			exit 1
+		fi
+	fi
+
 	if ! grep -q "\"${file}\"" "ci/config/${cfg}"; then
 		echo "ERROR: ${file} (matrix iso_url) not found in ci/config/${cfg} — bump both together" >&2
 		exit 1
@@ -62,6 +77,16 @@ while IFS= read -r entry; do
 		exit 1
 	fi
 	echo "${expected}  ${tmpdir}/${file}" | sha256sum -c -
+
+	# After the SUMS check, so that a failure here means one thing: the
+	# publisher now lists another hash for this file name than the recorded one.
+	if [ -n "$recorded" ] && ! echo "${recorded}  ${tmpdir}/${file}" | sha256sum -c -; then
+		echo "ERROR: ${key}: ${file} matches ${sums_url} but not the sha256 recorded in ci/matrix.json — not uploaded" >&2
+		echo "  recorded:  ${recorded}" >&2
+		echo "  published: ${expected}" >&2
+		echo "  If the publisher re-issued this file, update sha256 in ci/matrix.json; otherwise do not use it." >&2
+		exit 1
+	fi
 
 	# Upload to a temp name, then rename into place (a same-datastore mv is a
 	# metadata operation): an interrupted upload can only ever leave a
