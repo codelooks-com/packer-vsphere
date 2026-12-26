@@ -56,6 +56,6 @@ jobs:
           export GOVC_URL="https://${PKR_VAR_vsphere_endpoint}"
           export GOVC_USERNAME="${PKR_VAR_vsphere_username}"
           export GOVC_PASSWORD="${PKR_VAR_vsphere_password}"
-          export GOVC_INSECURE="${PKR_VAR_vsphere_insecure_connection:-true}"
+          export GOVC_INSECURE="${PKR_VAR_vsphere_insecure_connection:-false}"
           export GOVC_DATACENTER="${PKR_VAR_vsphere_datacenter}"
           bash ci/scripts/upload-isos.sh "$SELECTED"
