@@ -130,8 +130,21 @@ Edit the `config/common.pkrvars.hcl` file to configure the following common vari
 
 ### Data Source
 
-The default provisioning data source for Linux machine image builds is `http`. This is used to serve
-the kickstart files to the Linux guest operating system during the build.
+The default provisioning data source for Linux machine image builds is `disk`. Packer creates a disk
+image with the install file and attaches it to the virtual machine as a second CD-ROM. All Linux
+builds in this project support `disk`.
+
+```hcl title="config/common.pkrvars.hcl"
+common_data_source = "disk"
+```
+
+The Packer plugin's `cd_content` option is used when selecting `disk`. The Packer host needs a tool
+that creates ISO images, such as `xorriso` on Linux. The guest does not need a route back to the
+system from which Packer is running.
+
+You can change the `common_data_source` from `disk` to `http` to use Packer's built-in HTTP server
+instead. With `http`, the install file is served on the build network while the build runs. Use
+`disk` for SUSE Linux Enterprise Server builds.
 
 ```hcl title="config/common.pkrvars.hcl"
 common_data_source = "http"
@@ -139,37 +152,24 @@ common_data_source = "http"
 
 ???+ tip "Firewall"
 
-    Packer includes a built-in HTTP server that is used to serve the kickstart files for Linux
-    machine image builds.
+    The firewall only needs a change when you select `http`.
 
     If a firewall is enabled on your Packer host, you will need to open `common_http_port_min` through
-    `common_http_port_max` ports.
+    `common_http_port_max` ports. Open them for the build subnet only. Replace `172.16.11.0/24` in the
+    examples with the subnet of the virtual machines that Packer builds.
 
     :fontawesome-brands-linux: **VMware Photon OS**
 
        ```shell
-       iptables -A INPUT -p tcp --match multiport --dports 8000:8099 -j ACCEPT
+       iptables -A INPUT -p tcp -s 172.16.11.0/24 --match multiport --dports 8000:8099 -j ACCEPT
        ```
 
     :fontawesome-brands-ubuntu: **Ubuntu**
 
        ```shell
-       sudo ufw allow 8000:8099/tcp
+       sudo ufw allow proto tcp from 172.16.11.0/24 to any port 8000:8099
        sudo ufw reload
        ```
-
-You can change the `common_data_source` from `http` to `disk` to build supported Linux machine
-images without the need to use Packer's HTTP server. This is useful for environments that may not be
-able to route back to the system from which Packer is running. For example, building a machine image
-in VMware Cloud on AWS.
-
-```hcl title="config/common.pkrvars.hcl"
-common_data_source = "disk"
-```
-
-The Packer plugin's `cd_content` option is used when selecting `disk` unless the distribution does
-not support a secondary CD-ROM. For distributions that do not support a secondary CD-ROM the
-`floppy_content` option is used.
 
 ### HTTP Binding
 
