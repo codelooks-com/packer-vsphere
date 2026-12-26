@@ -409,3 +409,33 @@ case $display_environmental_variables in
 	echo -e "\n> Invalid input; skipping display of the environmental variables."
 	;;
 esac
+
+# Do not pass on a blank password, so that Packer reports it as missing.
+[[ -n "$PKR_VAR_build_password" ]] || unset -v PKR_VAR_build_password
+[[ -n "$PKR_VAR_build_password_encrypted" ]] || unset -v PKR_VAR_build_password_encrypted
+
+# Packer uses a value from a variables file before an environment variable.
+# List the variables that are set here and are also defined in the configuration directory.
+warn_overridden_envvars() {
+    local config_dir="${config_path:-$(dirname "${BASH_SOURCE[0]}")/config}"
+    local file name envvar names found=false
+    for file in "$config_dir"/*.pkrvars.hcl; do
+        [[ -f "$file" ]] || continue
+        names=""
+        while read -r name; do
+            envvar="PKR_VAR_${name}"
+            [[ -z "${!envvar+x}" ]] || names+=" ${name}"
+        done < <(sed -nE 's/^[[:space:]]*([A-Za-z_][A-Za-z0-9_]*)[[:space:]]*=.*$/\1/p' "$file")
+        if [[ -n "$names" ]]; then
+            $found || echo -e "\n> Warning: These variables are also defined in a configuration file. The build uses the value from the file."
+            found=true
+            echo "- ${file}:${names}"
+        fi
+    done
+    if $found; then
+        echo "> To use the environment variable, remove or comment out the line in the file."
+        echo "> Keep build_username in build.pkrvars.hcl, because build.sh reads it from there."
+    fi
+}
+warn_overridden_envvars
+unset -f warn_overridden_envvars

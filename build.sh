@@ -347,6 +347,41 @@ validate_linux_username() {
     fi
 }
 
+# This function stops the script if a variables file still contains a value from the example files.
+# Values are compared by SHA-256 digest; for a public key, the trailing comment is ignored.
+check_example_values() {
+    local file name value digest found=false
+    local sha256_command="sha256sum"
+    local example_digests="
+        cd9ebf88a9fc65c7b5d85a85a8b9bb57ced5f5160b83cbede610b58b511d6915
+        20d3a769b7f6345349ade5b33d5c67ea17638be9ac97aea6d5f4bc8c28a14817
+        5d37ffc43d7124de5ab7e75cb622ff1bf4d8b7b255ed9ec20eaf565c6fffa2fd
+        f45a6cb0acbedc53fb1708f303ac6211455f088e37bddba71066403d1b50d259
+    "
+    command -v sha256sum &>/dev/null || sha256_command="shasum -a 256"
+
+    for file in "$@"; do
+        [[ -f "$file" ]] || continue
+        while read -r name value; do
+            [[ "$name" == *_key ]] && value=$(awk '{print $1, $2}' <<<"$value")
+            digest=$(printf '%s' "$value" | $sha256_command | awk '{print $1}')
+            if [[ -z "$digest" ]]; then
+                printf "\n\033[31mUnable to check %s: sha256sum or shasum is required.\033[0m\n" "$file"
+                exit 1
+            fi
+            if grep -qw "$digest" <<<"$example_digests"; then
+                printf "\n\033[31mThe variable \033[33m%s\033[31m in %s still has the value from the example file.\033[0m\n" "$name" "$file"
+                found=true
+            fi
+        done < <(sed -nE 's/^[[:space:]]*(build_password|build_password_encrypted|build_key|ansible_key)[[:space:]]*=[[:space:]]*"([^"]*)".*$/\1 \2/p' "$file")
+    done
+
+    if $found; then
+        printf "\nSet your own value in the file, or remove the line and set the environment variable PKR_VAR_<name>.\n"
+        exit 1
+    fi
+}
+
 # Get the settings from the JSON file.
 logging_enabled=$(get_settings build_logging_enabled)
 logging_path=$(get_settings build_logging_path)
@@ -803,6 +838,8 @@ select_build() {
     if [[ "$dist" == *"SUSE"* ]]; then
         scc_vars=$(jq -r --arg os "$os" --arg dist "$dist" --arg version "$version" '.os[] | select(.name == $os) | .distributions[] | select(.description == $dist) | .versions | to_entries[] | .value[] | select(.version == $version) | .build_files[0].scc' "$json_path")
     fi
+
+    check_example_values "$config_path/$build_vars" "$config_path/$ansible_vars"
 
     case "$dist" in
     "Debian" | "Ubuntu Server" | "AlmaLinux OS" | "Rocky Linux" | "Oracle Linux" | "CentOS Stream" | "Fedora Server")
