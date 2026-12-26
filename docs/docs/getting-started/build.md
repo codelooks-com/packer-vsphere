@@ -142,7 +142,13 @@ packer build -force on-error=ask \
 
 Use environment variables instead of providing sensitive credentials in clear-text files.
 
-An environment variable will always take precedence over a configuration file value.
+A value in a configuration file takes precedence over an environment variable. The build script passes
+the configuration files to Packer with `-var-file`, and Packer uses environment variables only for
+variables that are not set in one of these files.
+
+To use an environment variable, remove or comment out the same variable in the `config/*.pkrvars.hcl`
+files. The `build_username` variable is the exception: the build script reads it from
+`config/build.pkrvars.hcl`, so set it there.
 
 You can add the environmental variables using the `set-envvars.sh` script.
 
@@ -153,6 +159,9 @@ You can add the environmental variables using the `set-envvars.sh` script.
 ???+ tip "Tip"
 
     You must run the script as source or the shorthand "`.`".
+
+The script lists the variables that are also defined in a configuration file.
+
 ---
 
 ???+ note "Content Library"

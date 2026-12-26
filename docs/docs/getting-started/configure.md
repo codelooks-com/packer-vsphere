@@ -45,9 +45,14 @@ argument to the scripts. Here are examples for two regions:
 Edit the `config/build.pkrvars.hcl` file to configure the credentials for the default account on
 machine images.
 
-!!! tip "Example Passwords and Keys."
+!!! tip "Passwords and Keys"
 
-    Replace the example passwords and keys.
+    The example files have no preset values for `build_password`, `build_password_encrypted`,
+    `build_key` and `ansible_key`. Remove the comment marker and set your own value, or
+    [use environment variables](build.md#build-with-environmental-variables).
+
+    If you created your configuration from an earlier version of the example files, replace the
+    example values. The build script stops when one of them is still in use.
 
 ```hcl linenums="1" title="config/build.pkrvars.hcl" hl_lines="1"
 --8<-- "./builds/build.pkrvars.hcl.example:10:100"
